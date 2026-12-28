@@ -1,0 +1,13 @@
+.git
+.gitignore
+backups/
+**/.DS_Store
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/node_modules/
+**/dist/
+backend/data/
+.env
+.env.*

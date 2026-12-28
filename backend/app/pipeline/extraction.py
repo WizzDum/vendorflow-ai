@@ -1,4 +1,6 @@
+import os
 import re
+import shutil
 from pathlib import Path
 
 import pdfplumber
@@ -7,7 +9,11 @@ import pytesseract
 from PIL import Image
 
 
-pytesseract.pytesseract.tesseract_cmd = "/opt/local/bin/tesseract"
+pytesseract.pytesseract.tesseract_cmd = (
+    os.getenv("TESSERACT_CMD")
+    or shutil.which("tesseract")
+    or "/opt/local/bin/tesseract"
+)
 
 
 PATTERNS = {
