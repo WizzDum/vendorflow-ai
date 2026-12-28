@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from .db import UPLOADS, Session
 from .models import (
@@ -14,11 +14,14 @@ from .models import (
     AuditEvent,
     Document,
     DocumentExtraction,
+    DocumentReplacement,
+    FollowupRequest,
 )
 from .schemas import Submission, ReviewAction
 from .pipeline.extraction import extract_pdf, extract_image
 from .risk import assess_risk
 from .approval import approval_requirements
+from .followup import draft_message
 
 
 router = APIRouter(prefix="/api")
@@ -103,7 +106,7 @@ def summary(a, verification=None, risk_assessment=None):
         verification = compare_identifiers(a)
 
     if risk_assessment is None:
-        risk_assessment = assess_risk(verification, a.documents)
+        risk_assessment = assess_risk(verification, a.current_documents)
 
     statuses = [item["status"] for item in verification.values()]
 
@@ -119,7 +122,7 @@ def summary(a, verification=None, risk_assessment=None):
         "legal_name": a.legal_name,
         "status": a.status,
         "created_at": a.created_at,
-        "document_count": len(a.documents),
+        "document_count": len(a.current_documents),
         "verification_status": verification_status,
         "reviewer_name": a.reviewer_name,
         "review_remarks": a.review_remarks,
@@ -158,7 +161,7 @@ def compare_identifiers(a):
         # Collect unique candidates across every uploaded document.
         candidates = set()
 
-        for document in a.documents:
+        for document in a.current_documents:
             extraction = document.extraction
 
             if not extraction:
@@ -244,17 +247,26 @@ def detail(a):
             "mime": d.mime,
             "size": d.size,
             "extraction": extraction_data,
+            "current": d.replacement is None,
+            "replaced_at": d.replacement.replaced_at if d.replacement else None,
         })
 
     verification = compare_identifiers(a)
-    risk_assessment = assess_risk(verification, a.documents)
+    risk_assessment = assess_risk(verification, a.current_documents)
 
     return {
         **summary(a, verification, risk_assessment),
         "data": data,
         "verification": verification,
         "risk_assessment": risk_assessment,
-        "approval": approval_requirements(verification, a.documents),
+        "approval": approval_requirements(verification, a.current_documents),
+        "followup": {
+            "draft": draft_message(a.legal_name, verification, a.current_documents),
+            "requests": [
+                {"message": f.message, "created_at": f.created_at}
+                for f in a.followups
+            ],
+        },
         "review": {
             "reviewer_name": a.reviewer_name,
             "review_remarks": a.review_remarks,
@@ -391,6 +403,124 @@ def get_application(app_id: str):
 
 
 
+def lock_application(s, app_id):
+    """A no-op write takes SQLite's write lock before anything is read."""
+    s.execute(
+        update(Application)
+        .where(Application.id == app_id)
+        .values(status=Application.status)
+    )
+
+
+def require_awaiting_information(a):
+    if not a:
+        raise HTTPException(404, "Application not found.")
+    if a.status != "MORE_INFO_REQUIRED":
+        raise HTTPException(
+            409, "Documents can only be added while more information is required."
+        )
+
+
+@router.post("/applications/{app_id}/documents")
+def resubmit(
+    app_id: str,
+    reviewer_name: str = Form(...),
+    registration: list[UploadFile] | None = File(None),
+    tax: list[UploadFile] | None = File(None),
+    bank: list[UploadFile] | None = File(None),
+    other: list[UploadFile] | None = File(None),
+):
+    reviewer = reviewer_name.strip()[:100]
+    if not reviewer:
+        raise HTTPException(422, "Reviewer name is required.")
+
+    with Session() as s:
+        require_awaiting_information(s.get(Application, app_id))
+
+    given = {"registration": registration, "tax": tax, "bank": bank, "other": other}
+    files = {}
+
+    # Validate the whole batch before writing anything
+    for doc_type, uploads in given.items():
+        uploads = [f for f in uploads or [] if f.filename]
+        if len(uploads) > 1:
+            raise HTTPException(400, f"{doc_type}: send only one file per document type")
+        if uploads:
+            files[doc_type] = read_upload(doc_type, uploads[0])
+
+    if not files:
+        raise HTTPException(422, "Attach at least one document.")
+
+    folder = UPLOADS / app_id
+    written = []
+    saved = False
+
+    try:
+        folder.mkdir(exist_ok=True)
+        documents = []
+
+        for doc_type, (body, ext, mime, name) in files.items():
+            doc_id = uuid.uuid4().hex
+            path = folder / f"{doc_id}{ext}"
+            written.append(path)
+            path.write_bytes(body)
+            result = safe_extraction(path, ext)
+
+            document = Document(
+                id=doc_id, application_id=app_id, doc_type=doc_type,
+                original_name=name, stored_name=path.name, mime=mime, size=len(body),
+            )
+            document.extraction = DocumentExtraction(
+                status=result["status"],
+                extraction_method=result.get("extraction_method"),
+                page_count=result.get("page_count", 0),
+                character_count=result.get("character_count", 0),
+                fields=result.get("fields", {}),
+                warnings=result.get("warnings", []),
+            )
+            documents.append(document)
+
+        with Session.begin() as s:
+            # Status and current documents are re-read under the write lock
+            lock_application(s, app_id)
+            a = s.get(Application, app_id)
+            require_awaiting_information(a)
+
+            previous = list(a.current_documents)
+            s.add_all(documents)
+            s.flush()
+
+            changes = []
+            for document in documents:
+                replaced = [d for d in previous if d.doc_type == document.doc_type]
+                for old in replaced:
+                    s.add(DocumentReplacement(
+                        old_document_id=old.id, new_document_id=document.id
+                    ))
+                changes.append(
+                    f"{document.doc_type} ({'replaced' if replaced else 'added'})"
+                )
+
+            a.status = "SUBMITTED"
+            s.add(AuditEvent(
+                application_id=a.id,
+                action=f"Resubmitted documents recorded by {reviewer}: {', '.join(changes)}",
+            ))
+        saved = True
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(500, "The documents were not saved. Please try again.")
+    finally:
+        if not saved:  # remove only files created by this request
+            for path in written:
+                path.unlink(missing_ok=True)
+
+    with Session() as s:
+        return detail(s.get(Application, app_id))
+
+
 @router.post("/applications/{app_id}/review")
 def review_application(app_id: str, payload: ReviewAction):
     action = payload.action.upper()
@@ -416,6 +546,7 @@ def review_application(app_id: str, payload: ReviewAction):
     now = datetime.now(timezone.utc).isoformat()
 
     with Session.begin() as s:
+        lock_application(s, app_id)
         a = s.get(Application, app_id)
 
         if not a:
@@ -442,7 +573,14 @@ def review_application(app_id: str, payload: ReviewAction):
                 )
 
             a.status = "MORE_INFO_REQUIRED"
-            audit_text = f"Additional information requested by {reviewer}: {remarks}"
+            message = payload.vendor_message or draft_message(
+                a.legal_name, compare_identifiers(a), a.current_documents
+            )
+            s.add(FollowupRequest(application_id=a.id, message=message))
+            audit_text = (
+                f"Additional information requested by {reviewer}: {remarks} "
+                "(vendor message saved, not sent)"
+            )
 
         elif action in {"APPROVE", "REJECT"}:
             if a.status != "UNDER_REVIEW":
@@ -453,7 +591,7 @@ def review_application(app_id: str, payload: ReviewAction):
 
             if action == "APPROVE":
                 # Recalculated from stored records; nothing from the browser is trusted
-                needs = approval_requirements(compare_identifiers(a), a.documents)
+                needs = approval_requirements(compare_identifiers(a), a.current_documents)
                 exceptions = "; ".join(needs["exceptions"])
 
                 if needs["blockers"]:

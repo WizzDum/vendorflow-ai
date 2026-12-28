@@ -29,6 +29,14 @@ class Application(Base):
     events: Mapped[list["AuditEvent"]] = relationship(
         cascade="all, delete-orphan"
     )
+    followups: Mapped[list["FollowupRequest"]] = relationship(
+        cascade="all, delete-orphan", order_by="FollowupRequest.id"
+    )
+
+    @property
+    def current_documents(self):
+        """Only these count as evidence; replaced ones are history."""
+        return [d for d in self.documents if d.replacement is None]
 
 
 class Document(Base):
@@ -45,6 +53,11 @@ class Document(Base):
     size: Mapped[int]
 
     extraction: Mapped["DocumentExtraction | None"] = relationship(
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+    replacement: Mapped["DocumentReplacement | None"] = relationship(
+        foreign_keys="DocumentReplacement.old_document_id",
         cascade="all, delete-orphan",
         uselist=False,
     )
@@ -75,3 +88,27 @@ class AuditEvent(Base):
     )
     action: Mapped[str]
     at: Mapped[str] = mapped_column(default=now)
+
+
+# New tables rather than new columns, so existing databases need no migration
+class DocumentReplacement(Base):
+    __tablename__ = "document_replacements"
+
+    old_document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    new_document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), unique=True
+    )
+    replaced_at: Mapped[str] = mapped_column(default=now)
+
+
+class FollowupRequest(Base):
+    __tablename__ = "followup_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("applications.id"), index=True
+    )
+    message: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=now)

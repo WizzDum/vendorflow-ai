@@ -71,3 +71,7 @@ Do not delete existing test applications, database backups or review history as 
 ## Latest: Phase 1 done, awaiting owner's verification
 Next (not started): follow-up message and processing stages; then auth and deployment.
 Still open from audit: hardcoded Tesseract path, mixed-PDF OCR, account holder vs legal name check.
+
+## Latest: follow-up and resubmission done, awaiting owner's verification
+Next: processing-stage view, then authentication and deployment. Still open: hardcoded Tesseract
+path, mixed-PDF OCR, account holder vs legal name check.

@@ -46,3 +46,10 @@ Historical decisions are retained; superseded decisions are marked.
   document with no identifiers needs acknowledgement plus remarks.
 - Rules live in backend/app/approval.py, separate from the risk score (unchanged).
 - API field acknowledge_mismatch renamed to acknowledge_exceptions.
+
+## Follow-up and resubmission
+- New tables document_replacements and followup_requests; existing tables unchanged.
+- Only non-replaced documents count as evidence. Old files and rows are kept.
+- Resubmission returns the application to SUBMITTED; the reviewer starts a new review.
+- Status and current documents are re-read under SQLite's write lock before saving.
+- Vendor message is stored apart from internal remarks and is never sent by the system.

@@ -28,3 +28,5 @@ class ReviewAction(BaseModel):
     reviewer_name: str = Field(min_length=1, max_length=100)
     remarks: str = Field("", max_length=1000)
     acknowledge_exceptions: bool = False
+    # Vendor-facing text, used by REQUEST_INFO only; blank saves the generated draft
+    vendor_message: str = Field("", max_length=4000)

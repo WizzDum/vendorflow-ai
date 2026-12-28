@@ -263,6 +263,66 @@ function RiskAssessmentPanel({ assessment }) {
 }
 
 
+function VendorMessage({ text }) {
+  const [copied, setCopied] = useState("");
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied("Copied"); }
+    catch { setCopied("Copy failed. Select the text and copy it."); }
+  }
+  return <><button type="button" className="plain" onClick={copy}>Copy message</button> <span role="status">{copied}</span></>;
+}
+
+function FollowupPanel({ application }) {
+  const { requests, draft } = application.followup;
+  const waiting = application.status === "MORE_INFO_REQUIRED";
+  if (!waiting && requests.length === 0) return null;
+  const list = requests.length ? [...requests].reverse()
+    : [{ message: draft, created_at: null }];
+  return (
+    <section>
+      <h2>Vendor follow-up messages</h2>
+      <p className="muted">This system does not send messages. Copy the text and send it yourself.</p>
+      {list.map((item, index) => (
+        <article className="document-card" key={index}>
+          <strong>{item.created_at ? `Saved ${new Date(item.created_at).toLocaleString("en-IN")}` : "Draft from current evidence (not saved)"}</strong>
+          <p style={{ whiteSpace: "pre-wrap" }}>{item.message}</p>
+          <VendorMessage text={item.message} />
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function ResubmitPanel({ application, onUpdated }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (application.status !== "MORE_INFO_REQUIRED") return null;
+
+  async function upload(event) {
+    event.preventDefault();
+    setBusy(true); setError("");
+    const body = new FormData(event.target);
+    try { onUpdated(await api(`/applications/${application.id}/documents`, { method: "POST", body })); }
+    catch (e) { setError(e.message); }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={upload}>
+      <fieldset>
+        <legend>Add documents received from the vendor (PDF, JPG or PNG, up to 5 MB)</legend>
+        <label>Your name<input name="reviewer_name" required maxLength={100} /></label>
+        {Object.entries(DOCS).map(([key, label]) => (
+          <label key={key}>{label}<input type="file" name={key} accept=".pdf,.jpg,.jpeg,.png" /></label>
+        ))}
+      </fieldset>
+      <p className="muted">A new file replaces the current one of that type. The old file is kept as history. Submitted company details are not changed.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button disabled={busy}>{busy ? "Processing…" : "Add documents and return to review queue"}</button>
+    </form>
+  );
+}
+
 function ReviewPanel({ application, onUpdated }) {
   const [reviewer, setReviewer] = useState(application.review?.reviewer_name || "");
   const [remarks, setRemarks] = useState("");
@@ -276,6 +336,9 @@ function ReviewPanel({ application, onUpdated }) {
 
   const canStart = ["SUBMITTED", "MORE_INFO_REQUIRED"].includes(status);
   const canDecide = status === "UNDER_REVIEW";
+  // null means "show the latest draft"; only an explicit edit overrides it
+  const [edited, setEdited] = useState(null);
+  const vendorMessage = edited ?? application.followup.draft;
   const isFinal = ["APPROVED", "REJECTED"].includes(status);
 
   async function submit(action) {
@@ -308,9 +371,11 @@ function ReviewPanel({ application, onUpdated }) {
           reviewer_name: reviewer.trim(),
           remarks: remarks.trim(),
           acknowledge_exceptions: acknowledge,
+          vendor_message: action === "REQUEST_INFO" ? vendorMessage : "",
         }),
       });
 
+      setEdited(null);
       onUpdated(updated);
       setRemarks("");
       setAcknowledge(false);
@@ -344,6 +409,17 @@ function ReviewPanel({ application, onUpdated }) {
           placeholder="Enter reviewer name"
         />
       </label>
+
+      {canDecide && (
+        <div>
+          <label>
+            Message to vendor (used by Request information; keep internal remarks out)
+            <textarea rows={10} maxLength={4000} value={vendorMessage}
+              onChange={(event) => setEdited(event.target.value)} style={{ width: "100%" }} />
+          </label>
+          <VendorMessage text={vendorMessage} />
+        </div>
+      )}
 
       {canDecide && (
         <>
@@ -382,7 +458,7 @@ function ReviewPanel({ application, onUpdated }) {
                 onChange={(e) => setAcknowledge(e.target.checked)}
                 disabled={busy}
               />
-              I have reviewed these exceptions and accept responsibility for approving.
+              I have reviewed these exceptions and accept responsibility for approving. This does not correct the submitted company details.
             </label>
           )}
 
@@ -486,12 +562,14 @@ export default function ApplicationDetail({ id }) {
       <VerificationPanel verification={a.verification} />
       <RiskAssessmentPanel assessment={a.risk_assessment} />
       <ReviewPanel application={a} onUpdated={setA} />
+      <FollowupPanel application={a} />
+      <ResubmitPanel application={a} onUpdated={setA} />
       <section>
         <h2>Documents</h2>
 
         {Object.entries(DOCS).map(([key, label]) => {
           const documents = a.documents.filter(
-            (document) => document.doc_type === key
+            (document) => document.current && document.doc_type === key
           );
 
           return (
@@ -520,6 +598,22 @@ export default function ApplicationDetail({ id }) {
           );
         })}
       </section>
+
+      {a.documents.some((document) => !document.current) && (
+        <section>
+          <h2>Replaced documents</h2>
+          <p className="muted">History only. These are not used in the current assessment.</p>
+          <ul>
+            {a.documents.filter((document) => !document.current).map((document) => (
+              <li key={document.id}>
+                {DOCS[document.doc_type]}:{" "}
+                <a href={`/api/documents/${document.id}/file`}>{document.name}</a>{" "}
+                (replaced {when(document.replaced_at)})
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2>History</h2>

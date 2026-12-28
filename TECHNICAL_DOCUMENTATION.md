@@ -163,3 +163,8 @@ Use synthetic data for demonstrations. Do not expose this prototype publicly or 
 ## Approval safeguards
 `app/approval.py::approval_requirements` returns {blockers, exceptions}. It is used by the review
 endpoint (422 on violation) and returned as `approval` in application detail for the UI.
+
+## Follow-up and resubmission API
+POST /api/applications/{id}/documents: reviewer_name + one file per type; only in MORE_INFO_REQUIRED.
+REQUEST_INFO accepts optional vendor_message. Detail returns followup {draft, requests} and each
+document's current / replaced_at.

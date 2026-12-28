@@ -66,3 +66,9 @@ The project is a functional local prototype suitable for a controlled demonstrat
 Server-side approval safeguards. 23 unittest tests and Vite build passed in Claude's Linux sandbox;
 browser check of blocked and acknowledged approval passed. Not yet run on the owner's Mac.
 Open: documents cannot be added after REQUEST_INFO; earlier approvals are unchanged.
+
+## Follow-up and resubmission
+31 unittest tests, Vite build, upgrade check and browser flow (text PDFs) passed in Claude's Linux
+sandbox. Not yet run on the owner's Mac.
+Limits: submitted form fields cannot be corrected; reviewer uploads for the vendor; no sending.
+Rolling code back after a resubmission would count replaced documents again.
