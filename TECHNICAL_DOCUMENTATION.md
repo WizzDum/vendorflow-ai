@@ -168,3 +168,7 @@ endpoint (422 on violation) and returned as `approval` in application detail for
 POST /api/applications/{id}/documents: reviewer_name + one file per type; only in MORE_INFO_REQUIRED.
 REQUEST_INFO accepts optional vendor_message. Detail returns followup {draft, requests} and each
 document's current / replaced_at.
+
+## Execution timeline
+timeline.py records six stages per accepted submission or resubmission. Application detail returns
+execution_runs; summaries contain counts and status names only.

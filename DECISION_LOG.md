@@ -53,3 +53,8 @@ Historical decisions are retained; superseded decisions are marked.
 - Resubmission returns the application to SUBMITTED; the reviewer starts a new review.
 - Status and current documents are re-read under SQLite's write lock before saving.
 - Vendor message is stored apart from internal remarks and is never sent by the system.
+
+## Execution timeline
+- New tables execution_runs and execution_stages, written in the same transaction as the save.
+- Snapshot only, not live progress. Failed or rejected requests leave no run.
+- Extraction covers files processed in that run; carried-over files are counted separately.

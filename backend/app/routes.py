@@ -16,12 +16,14 @@ from .models import (
     DocumentExtraction,
     DocumentReplacement,
     FollowupRequest,
+    now,
 )
 from .schemas import Submission, ReviewAction
 from .pipeline.extraction import extract_pdf, extract_image
 from .risk import assess_risk
 from .approval import approval_requirements
 from .followup import draft_message
+from .timeline import record_run
 
 
 router = APIRouter(prefix="/api")
@@ -260,6 +262,18 @@ def detail(a):
         "verification": verification,
         "risk_assessment": risk_assessment,
         "approval": approval_requirements(verification, a.current_documents),
+        "execution_runs": [
+            {
+                "run_type": run.run_type,
+                "created_at": run.created_at,
+                "stages": [
+                    {k: getattr(stage, k) for k in (
+                        "key", "name", "status", "started_at", "completed_at", "summary")}
+                    for stage in run.stages
+                ],
+            }
+            for run in a.execution_runs
+        ],
         "followup": {
             "draft": draft_message(a.legal_name, verification, a.current_documents),
             "requests": [
@@ -289,6 +303,8 @@ def create(
     bank: UploadFile | None = File(None),
     other: UploadFile | None = File(None),
 ):
+    received = now()
+
     try:
         form = Submission.model_validate_json(data)
     except ValidationError as e:
@@ -306,11 +322,13 @@ def create(
     }
 
     # Validate all uploaded files before writing any of them.
+    validation_started = now()
     files = {
         k: read_upload(k, f)
         for k, f in given.items()
         if f and f.filename
     }
+    times = {"received": received, "validation": (validation_started, now())}
 
     app_id = f"VF-{uuid.uuid4().hex[:12].upper()}"
     folder = UPLOADS / app_id
@@ -323,6 +341,8 @@ def create(
             legal_name=form.legal_name,
             data=form.model_dump(),
         )
+
+        extraction_started = now()
 
         for doc_type, (body, ext, mime, name) in files.items():
             doc_id = uuid.uuid4().hex
@@ -363,8 +383,13 @@ def create(
             )
         )
 
+        times["extraction"] = (extraction_started, now())
+
         with Session.begin() as s:
             s.add(record)
+            s.flush()
+            record_run(record, "INITIAL_SUBMISSION", {d.id for d in record.documents},
+                       times, compare_identifiers, assess_risk)
 
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
@@ -430,6 +455,7 @@ def resubmit(
     bank: list[UploadFile] | None = File(None),
     other: list[UploadFile] | None = File(None),
 ):
+    received = now()
     reviewer = reviewer_name.strip()[:100]
     if not reviewer:
         raise HTTPException(422, "Reviewer name is required.")
@@ -441,6 +467,7 @@ def resubmit(
     files = {}
 
     # Validate the whole batch before writing anything
+    validation_started = now()
     for doc_type, uploads in given.items():
         uploads = [f for f in uploads or [] if f.filename]
         if len(uploads) > 1:
@@ -451,6 +478,7 @@ def resubmit(
     if not files:
         raise HTTPException(422, "Attach at least one document.")
 
+    times = {"received": received, "validation": (validation_started, now())}
     folder = UPLOADS / app_id
     written = []
     saved = False
@@ -458,6 +486,7 @@ def resubmit(
     try:
         folder.mkdir(exist_ok=True)
         documents = []
+        extraction_started = now()
 
         for doc_type, (body, ext, mime, name) in files.items():
             doc_id = uuid.uuid4().hex
@@ -479,6 +508,9 @@ def resubmit(
                 warnings=result.get("warnings", []),
             )
             documents.append(document)
+
+        new_ids = {d.id for d in documents}
+        times["extraction"] = (extraction_started, now())
 
         with Session.begin() as s:
             # Status and current documents are re-read under the write lock
@@ -506,6 +538,11 @@ def resubmit(
                 application_id=a.id,
                 action=f"Resubmitted documents recorded by {reviewer}: {', '.join(changes)}",
             ))
+            # Reload so the run sees the new files and not the replaced ones
+            s.flush()
+            s.expire_all()
+            record_run(a, "RESUBMISSION", new_ids, times,
+                       compare_identifiers, assess_risk)
         saved = True
 
     except HTTPException:

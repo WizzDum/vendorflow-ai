@@ -33,6 +33,10 @@ class Application(Base):
         cascade="all, delete-orphan", order_by="FollowupRequest.id"
     )
 
+    execution_runs: Mapped[list["ExecutionRun"]] = relationship(
+        cascade="all, delete-orphan", order_by="ExecutionRun.id"
+    )
+
     @property
     def current_documents(self):
         """Only these count as evidence; replaced ones are history."""
@@ -112,3 +116,32 @@ class FollowupRequest(Base):
     )
     message: Mapped[str]
     created_at: Mapped[str] = mapped_column(default=now)
+
+
+# Snapshot of what processing did. Written once, never updated.
+class ExecutionRun(Base):
+    __tablename__ = "execution_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("applications.id"), index=True
+    )
+    run_type: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=now)
+    stages: Mapped[list["ExecutionStage"]] = relationship(
+        cascade="all, delete-orphan", order_by="ExecutionStage.position"
+    )
+
+
+class ExecutionStage(Base):
+    __tablename__ = "execution_stages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("execution_runs.id"), index=True)
+    position: Mapped[int]
+    key: Mapped[str]
+    name: Mapped[str]
+    status: Mapped[str]
+    started_at: Mapped[str]
+    completed_at: Mapped[str]
+    summary: Mapped[str]

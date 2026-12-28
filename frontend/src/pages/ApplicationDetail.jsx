@@ -263,6 +263,50 @@ function RiskAssessmentPanel({ assessment }) {
 }
 
 
+const STAGE_LABELS = {
+  COMPLETED: "Completed",
+  NEEDS_REVIEW: "Needs review",
+  FAILED: "Failed",
+  NOT_APPLICABLE: "Not applicable",
+};
+
+function TimelinePanel({ runs }) {
+  return (
+    <section>
+      <h2>Processing timeline</h2>
+      <p className="muted">
+        A record of completed processing stages, saved when each request finished. It is not
+        live progress, and later rule changes do not rewrite it.
+      </p>
+      {runs.length === 0 && <p>Execution history was not recorded for this application.</p>}
+      {runs.length > 0 && runs[0].run_type !== "INITIAL_SUBMISSION" && (
+        <p>Execution history was not recorded for the initial submission.</p>
+      )}
+      {runs.map((run, index) => (
+        <details className="document-card" key={index} open={index === runs.length - 1}>
+          <summary>
+            {run.run_type === "RESUBMISSION" ? "Resubmission" : "Initial submission"},{" "}
+            {new Date(run.created_at).toLocaleString("en-IN")}
+          </summary>
+          <ol>
+            {run.stages.map((stage) => (
+              <li key={stage.key}>
+                <strong>{stage.name}</strong>{" "}
+                <span className="badge">{STAGE_LABELS[stage.status] || stage.status}</span>
+                <div>{stage.summary}</div>
+                <small className="muted">
+                  {new Date(stage.started_at).toLocaleTimeString("en-IN")} to{" "}
+                  {new Date(stage.completed_at).toLocaleTimeString("en-IN")}
+                </small>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 function VendorMessage({ text }) {
   const [copied, setCopied] = useState("");
   async function copy() {
@@ -559,6 +603,7 @@ export default function ApplicationDetail({ id }) {
         </section>
       ))}
 
+      <TimelinePanel runs={a.execution_runs} />
       <VerificationPanel verification={a.verification} />
       <RiskAssessmentPanel assessment={a.risk_assessment} />
       <ReviewPanel application={a} onUpdated={setA} />

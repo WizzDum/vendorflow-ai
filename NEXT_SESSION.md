@@ -75,3 +75,6 @@ Still open from audit: hardcoded Tesseract path, mixed-PDF OCR, account holder v
 ## Latest: follow-up and resubmission done, awaiting owner's verification
 Next: processing-stage view, then authentication and deployment. Still open: hardcoded Tesseract
 path, mixed-PDF OCR, account holder vs legal name check.
+
+## Latest: execution timeline done, awaiting owner's verification
+Next: hardcoded Tesseract path, then authentication and deployment.

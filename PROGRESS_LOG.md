@@ -72,3 +72,7 @@ Open: documents cannot be added after REQUEST_INFO; earlier approvals are unchan
 sandbox. Not yet run on the owner's Mac.
 Limits: submitted form fields cannot be corrected; reviewer uploads for the vendor; no sending.
 Rolling code back after a resubmission would count replaced documents again.
+
+## Execution timeline
+37 unittest tests, Vite build, upgrade check and browser check passed in Claude's Linux sandbox.
+Not yet run on the owner's Mac. Older applications have no recorded history.
