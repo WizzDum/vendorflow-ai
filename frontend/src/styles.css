@@ -1,0 +1,362 @@
+:root { font-family: system-ui, sans-serif; color: #1c2430; background: #f6f7f9; }
+body { margin: 0; }
+nav { display: flex; gap: 24px; padding: 14px 24px; background: #fff; border-bottom: 1px solid #dde1e7; }
+nav strong { margin-right: auto; }
+main { max-width: 900px; margin: auto; padding: 24px; }
+a { color: #1d4f91; }
+.muted { color: #5b6573; }
+.error { color: #a11d1d; }
+.stats { display: flex; flex-wrap: wrap; gap: 32px; }
+.stats b { display: block; font-size: 28px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid #dde1e7; }
+.badge { border: 1px solid #9aa6b8; border-radius: 4px; padding: 2px 6px; font-size: 12px; }
+fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 16px; background: #fff; border: 1px solid #dde1e7; }
+label { display: grid; gap: 4px; font-size: 14px; }
+input { padding: 8px; border: 1px solid #b8c0cc; border-radius: 4px; min-width: 0; }
+button { padding: 10px 16px; border: 1px solid #1d4f91; border-radius: 4px; background: #1d4f91; color: #fff; cursor: pointer; }
+button.plain { background: #fff; color: #1d4f91; }
+button:disabled { opacity: .6; }
+dl div { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0; border-bottom: 1px solid #dde1e7; }
+dt { width: 240px; color: #5b6573; } dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Document extraction interface */
+
+.document-section {
+  margin: 20px 0;
+}
+
+.document-section h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.document-card {
+  background: #fff;
+  border: 1px solid #dde1e7;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.document-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.extraction-panel {
+  border-top: 1px solid #e5e8ed;
+  padding-top: 14px;
+}
+
+.extraction-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-pill {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-success {
+  color: #17633a;
+  background: #e9f5ed;
+}
+
+.status-warning {
+  color: #855400;
+  background: #fff3d8;
+}
+
+.extraction-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0;
+  color: #5b6573;
+  font-size: 13px;
+}
+
+.extraction-panel h4 {
+  margin: 16px 0 8px;
+}
+
+.candidate-list {
+  margin: 0;
+}
+
+.candidate-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.candidate-list dt {
+  width: 90px;
+  font-weight: 600;
+  color: #5b6573;
+}
+
+.candidate-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.review-warning {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #c58a22;
+  background: #fff8e9;
+  color: #684600;
+  font-size: 14px;
+}
+
+.review-warning ul {
+  margin-bottom: 0;
+  padding-left: 20px;
+}
+
+.extraction-note {
+  margin-top: 12px;
+  color: #5b6573;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 16px;
+  }
+
+  .candidate-list dt {
+    width: 70px;
+  }
+}
+
+/* Identifier verification */
+.verification-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 16px 0 24px;
+}
+
+.verification-card {
+  background: #fff;
+  border: 1px solid #dde1e7;
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.verification-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.verification-description {
+  color: #5b6573;
+  font-size: 13px;
+  min-height: 36px;
+}
+
+.verification-details {
+  margin: 12px 0;
+}
+
+.verification-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.verification-details dt {
+  width: auto;
+  font-size: 12px;
+  color: #5b6573;
+}
+
+.verification-details dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.verification-review {
+  color: #8a5200;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.status-success {
+  color: #176b3a;
+  background: #e8f5ec;
+  border-color: #a8d5b5;
+}
+
+.status-warning {
+  color: #875400;
+  background: #fff5df;
+  border-color: #e8cf91;
+}
+
+.verification-heading {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.verification-heading strong {
+  min-width: 55px;
+}
+
+.status-pill {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+
+
+/* Dashboard identifier comparison */
+.verification-stats {
+  margin-top: 12px;
+}
+
+.verification-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.verification-badge.ALL_MATCH {
+  color: #176b3a;
+  background: #e8f5ec;
+  border-color: #a8d5b5;
+}
+
+.verification-badge.MISMATCH {
+  color: #9b2929;
+  background: #fff0f0;
+  border-color: #e5b4b4;
+}
+
+.verification-badge.NEEDS_REVIEW {
+  color: #875400;
+  background: #fff5df;
+  border-color: #e8cf91;
+}
+
+/* Manual review workflow */
+
+.review-panel {
+  background: #fff;
+  border: 1px solid #dde1e7;
+  border-radius: 8px;
+  padding: 18px;
+  margin: 24px 0;
+}
+
+.review-panel label {
+  margin: 14px 0;
+}
+
+.review-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #b8c0cc;
+  border-radius: 4px;
+  font: inherit;
+  resize: vertical;
+}
+
+.review-checkbox {
+  display: flex !important;
+  grid-template-columns: auto 1fr;
+  align-items: flex-start;
+  gap: 10px !important;
+}
+
+.review-checkbox input {
+  margin-top: 3px;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+
+/* Vendor risk assessment */
+
+.risk-panel {
+  background: #fff;
+  border: 1px solid #dde1e7;
+  border-radius: 8px;
+  padding: 18px;
+  margin: 24px 0;
+}
+
+.risk-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.risk-score {
+  display: block;
+  font-size: 30px;
+  margin-top: 5px;
+}
+
+.risk-panel h3 {
+  margin: 20px 0 8px;
+}
+
+.risk-panel li {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.risk-low {
+  color: #17633a;
+  background: #e9f5ed;
+}
+
+.risk-medium {
+  color: #855400;
+  background: #fff3d8;
+}
+
+.risk-high,
+.risk-critical {
+  color: #9b2929;
+  background: #fff0f0;
+}

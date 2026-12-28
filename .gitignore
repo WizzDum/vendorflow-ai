@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+.env
+backend/data/
+dist/
+
+# macOS and Python-generated files
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Local backups and pre-change snapshots
+backups/
+*.backup
+*.backup_*
+*.pre_*
