@@ -61,3 +61,8 @@ Last updated: 28 Dec 2026
 ## Current assessment
 
 The project is a functional local prototype suitable for a controlled demonstration with synthetic data. It is not a production-ready vendor verification, KYC or fraud-detection service.
+
+## Phase 1 (28 Dec 2026)
+Server-side approval safeguards. 23 unittest tests and Vite build passed in Claude's Linux sandbox;
+browser check of blocked and acknowledged approval passed. Not yet run on the owner's Mac.
+Open: documents cannot be added after REQUEST_INFO; earlier approvals are unchanged.

@@ -18,6 +18,7 @@ from .models import (
 from .schemas import Submission, ReviewAction
 from .pipeline.extraction import extract_pdf, extract_image
 from .risk import assess_risk
+from .approval import approval_requirements
 
 
 router = APIRouter(prefix="/api")
@@ -253,6 +254,7 @@ def detail(a):
         "data": data,
         "verification": verification,
         "risk_assessment": risk_assessment,
+        "approval": approval_requirements(verification, a.documents),
         "review": {
             "reviewer_name": a.reviewer_name,
             "review_remarks": a.review_remarks,
@@ -450,22 +452,32 @@ def review_application(app_id: str, payload: ReviewAction):
                 )
 
             if action == "APPROVE":
-                has_mismatch = any(
-                    item["status"] == "MISMATCH"
-                    for item in compare_identifiers(a).values()
-                )
+                # Recalculated from stored records; nothing from the browser is trusted
+                needs = approval_requirements(compare_identifiers(a), a.documents)
+                exceptions = "; ".join(needs["exceptions"])
 
-                if has_mismatch and not payload.acknowledge_mismatch:
+                if needs["blockers"]:
+                    message = (
+                        "Approval blocked. " + "; ".join(needs["blockers"])
+                        + ". Acknowledgement cannot override this. "
+                        "Use Request information or Reject."
+                    )
+                    if exceptions:
+                        message += " Also unresolved: " + exceptions + "."
+                    raise HTTPException(422, message)
+
+                if exceptions and not payload.acknowledge_exceptions:
                     raise HTTPException(
                         422,
-                        "Acknowledge the identifier mismatch before approving."
+                        "Acknowledge these unresolved exceptions before approving: "
+                        + exceptions + "."
                     )
 
                 a.status = "APPROVED"
                 audit_text = (
                     f"Approved by {reviewer}; "
-                    f"identifier mismatch acknowledged: "
-                    f"{str(has_mismatch).lower()}; remarks: {remarks}"
+                    f"exceptions acknowledged: "
+                    f"{exceptions or 'none'}; remarks: {remarks}"
                 )
             else:
                 a.status = "REJECTED"

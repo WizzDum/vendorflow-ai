@@ -39,3 +39,10 @@ Historical decisions are retained; superseded decisions are marked.
 - Earlier notes described a ten-stage automated workflow and automatic APPROVED/PENDING/REJECTED decisions. That is not the current implementation. The current workflow uses submission, human review, requests for information, approval and rejection.
 - Earlier notes described risk severity as directly setting application status. The current risk score is separate from workflow status.
 - No external government, tax, corporate-registry or bank verification integration is implemented.
+
+## 28 Dec 2026: Phase 1 approval safeguards
+- Missing registration, tax or bank document blocks approval; no override.
+- Any non-MATCH comparison (incl. NOT_FOUND, NOT_PROVIDED), failed extraction, or a mandatory
+  document with no identifiers needs acknowledgement plus remarks.
+- Rules live in backend/app/approval.py, separate from the risk score (unchanged).
+- API field acknowledge_mismatch renamed to acknowledge_exceptions.

@@ -27,4 +27,4 @@ class ReviewAction(BaseModel):
     action: str = Field(min_length=1, max_length=30)
     reviewer_name: str = Field(min_length=1, max_length=100)
     remarks: str = Field("", max_length=1000)
-    acknowledge_mismatch: bool = False
+    acknowledge_exceptions: bool = False

@@ -20,6 +20,12 @@ const STATUS_LABELS = {
   FILE_NOT_FOUND: "File not found",
 };
 
+// Keyed on workflow status only, never on the risk score
+const DECISION_MESSAGES = {
+  APPROVED: "This application has been approved by a reviewer.",
+  REJECTED: "This application has been rejected by a reviewer.",
+};
+
 function ExtractionPanel({ extraction }) {
   if (!extraction) {
     return (
@@ -266,9 +272,7 @@ function ReviewPanel({ application, onUpdated }) {
   const [error, setError] = useState("");
 
   const status = application.status;
-  const hasMismatch = Object.values(application.verification || {}).some(
-    (item) => item.status === "MISMATCH"
-  );
+  const { blockers = [], exceptions = [] } = application.approval || {};
 
   const canStart = ["SUBMITTED", "MORE_INFO_REQUIRED"].includes(status);
   const canDecide = status === "UNDER_REVIEW";
@@ -288,8 +292,8 @@ function ReviewPanel({ application, onUpdated }) {
       return;
     }
 
-    if (action === "APPROVE" && hasMismatch && !acknowledge) {
-      setError("Acknowledge the identifier mismatch before approving.");
+    if (action === "APPROVE" && exceptions.length > 0 && !acknowledge) {
+      setError("Acknowledge the unresolved exceptions before approving.");
       return;
     }
 
@@ -303,7 +307,7 @@ function ReviewPanel({ application, onUpdated }) {
           action,
           reviewer_name: reviewer.trim(),
           remarks: remarks.trim(),
-          acknowledge_mismatch: acknowledge,
+          acknowledge_exceptions: acknowledge,
         }),
       });
 
@@ -355,7 +359,22 @@ function ReviewPanel({ application, onUpdated }) {
             />
           </label>
 
-          {hasMismatch && (
+          {blockers.length > 0 && (
+            <div className="review-warning" role="note">
+              <strong>Approval is blocked</strong>
+              <ul>{blockers.map((item) => <li key={item}>{item}</li>)}</ul>
+              <p>This cannot be overridden. Request information or reject.</p>
+            </div>
+          )}
+
+          {exceptions.length > 0 && (
+            <div className="review-warning" role="note">
+              <strong>Unresolved exceptions (acknowledgement and remarks needed to approve)</strong>
+              <ul>{exceptions.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+          )}
+
+          {blockers.length === 0 && exceptions.length > 0 && (
             <label className="review-checkbox">
               <input
                 type="checkbox"
@@ -363,7 +382,7 @@ function ReviewPanel({ application, onUpdated }) {
                 onChange={(e) => setAcknowledge(e.target.checked)}
                 disabled={busy}
               />
-              I acknowledge the identifier mismatch and have reviewed the discrepancy.
+              I have reviewed these exceptions and accept responsibility for approving.
             </label>
           )}
 
@@ -371,7 +390,7 @@ function ReviewPanel({ application, onUpdated }) {
             <button disabled={busy} onClick={() => submit("REQUEST_INFO")}>
               Request information
             </button>
-            <button disabled={busy} onClick={() => submit("APPROVE")}>
+            <button disabled={busy || blockers.length > 0} onClick={() => submit("APPROVE")}>
               Approve
             </button>
             <button
@@ -445,8 +464,9 @@ export default function ApplicationDetail({ id }) {
       </p>
 
       <p className="muted">
-        No approval decision has been made. Risk assessment is preliminary
-        and does not establish document authenticity or vendor legitimacy.
+        {DECISION_MESSAGES[a.status] || "No approval decision has been made."}{" "}
+        Risk assessment is preliminary and does not establish document
+        authenticity or vendor legitimacy.
       </p>
 
       {Object.entries(SECTIONS).map(([title, fields]) => (

@@ -159,3 +159,7 @@ A full automated API integration suite, browser end-to-end suite, security asses
 - No external registry or bank verification.
 
 Use synthetic data for demonstrations. Do not expose this prototype publicly or use it for real vendor onboarding without substantial security and operational work.
+
+## Approval safeguards
+`app/approval.py::approval_requirements` returns {blockers, exceptions}. It is used by the review
+endpoint (422 on violation) and returned as `approval` in application detail for the UI.

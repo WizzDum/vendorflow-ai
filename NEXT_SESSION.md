@@ -67,3 +67,7 @@ These checks are not a complete automated end-to-end or security test.
 5. Prepare the demo narrative and interview explanations.
 
 Do not delete existing test applications, database backups or review history as part of routine cleanup.
+
+## Latest: Phase 1 done, awaiting owner's verification
+Next (not started): follow-up message and processing stages; then auth and deployment.
+Still open from audit: hardcoded Tesseract path, mixed-PDF OCR, account holder vs legal name check.
