@@ -7,3 +7,4 @@ python-dotenv==1.2.5
 pydantic==2.14.4
 pytesseract==0.3.13
 pypdfium2==5.16.1
+psycopg[binary]>=3.2,<4

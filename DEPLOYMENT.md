@@ -4,8 +4,10 @@
 
 - React frontend built with Vite.
 - FastAPI serves the frontend and API from one service.
-- SQLite stores application and review history.
-- Database and uploaded documents live under /data.
+- PostgreSQL is used when `DATABASE_URL` is configured.
+- SQLite is the local-development fallback.
+- Uploaded document bytes are stored in the database.
+- Local upload files are retained for extraction and backward-compatible downloads.
 - Tesseract OCR and English language data are installed in the container.
 
 ## Build
@@ -17,34 +19,32 @@ Run from the repository root:
 ## Run locally
 
     docker volume create vendorflow-data
-
     docker run --name vendorflow \
       -p 8000:8000 \
       -v vendorflow-data:/data \
-      -e VENDORFLOW_AUTH_USER=reviewer \
-      -e VENDORFLOW_AUTH_PASSWORD='replace-with-a-long-random-password' \
       vendorflow
 
 Open http://localhost:8000
 
-## Persistent storage
+## Database configuration
 
-Mount a persistent disk or volume at /data.
+For a persistent hosted deployment, configure `DATABASE_URL` with a PostgreSQL connection string in the hosting provider's environment variables.
 
-This directory contains:
-- vendorflow.db
-- uploads/
+The application converts standard `postgres://` and `postgresql://` URLs to the psycopg driver format.
 
-Do not use ephemeral container storage for application data.
-Back up the database and uploads together.
+Keep the connection string secret. Never commit it to Git or paste it into public issues or chats.
+
+When `DATABASE_URL` is not configured, the application uses SQLite under `/data`. That is suitable for local development or a deployment with a genuinely persistent volume, but not for an ephemeral hosting filesystem.
+
+Application tables are created automatically on startup. Uploaded document bytes are stored in PostgreSQL alongside their document records.
 
 ## Security and operating constraints
 
-- Configure both authentication environment variables.
 - Use HTTPS at the hosting provider.
-- Store credentials as environment variables, never in Git.
-- /api/health is intentionally public.
-- Run one application instance with one Uvicorn worker.
-- Do not scale this SQLite deployment horizontally.
+- Store database credentials as environment variables, never in Git.
+- `/api/health` is intentionally public.
+- Reviewer identity is not individually authenticated.
+- Run one application instance with one Uvicorn worker unless database and concurrency behaviour are deliberately re-evaluated.
 - The risk score is a preliminary review-prioritisation aid, not a fraud verdict.
 - OCR and identifier matching do not establish document authenticity.
+- No government registry or bank verification is performed.

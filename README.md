@@ -19,7 +19,7 @@ VendorFlow takes an Indian vendor submission through document intake, identifier
 ## Features
 
 - React dashboard, vendor submission form and application detail view.
-- FastAPI backend with SQLite persistence.
+- FastAPI backend with PostgreSQL persistence when DATABASE_URL is configured; SQLite is used for local development.
 - PDF text extraction and Tesseract OCR fallback.
 - Identifier outcomes including MATCH, MISMATCH and AMBIGUOUS.
 - Approval safeguards for missing mandatory documents and unresolved exceptions.
@@ -30,7 +30,7 @@ VendorFlow takes an Indian vendor submission through document intake, identifier
 
 - Frontend: React 18 and Vite
 - Backend: Python 3.12, FastAPI and SQLAlchemy
-- Database: SQLite
+- Database: PostgreSQL in hosted deployments; SQLite for local development
 - Documents: pdfplumber, pypdfium2, pytesseract and Tesseract OCR
 - Tests: Python unittest
 - Deployment preparation: Docker
@@ -90,7 +90,7 @@ The score is a preliminary review-prioritisation aid. It is not a probability of
 - Risk rules have not been statistically validated.
 - Reviewer actions are not tied to individual authenticated identities; audit history is not tamper-proof.
 - Indian identifiers only are supported.
-- The SQLite deployment design is intended for one application instance.
+- Run one application instance with one Uvicorn worker unless concurrency is deliberately re-evaluated.
 
 Use synthetic data only. Do not upload real PAN, GSTIN, bank details or confidential vendor documents to a public demo.
 

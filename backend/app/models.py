@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, ForeignKey
+from sqlalchemy import JSON, ForeignKey, LargeBinary
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -65,6 +65,21 @@ class Document(Base):
         cascade="all, delete-orphan",
         uselist=False,
     )
+
+    blob: Mapped["DocumentBlob | None"] = relationship(
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+
+
+class DocumentBlob(Base):
+    __tablename__ = "document_blobs"
+
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    content: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class DocumentExtraction(Base):

@@ -13,6 +13,7 @@ from .models import (
     Application,
     AuditEvent,
     Document,
+    DocumentBlob,
     DocumentExtraction,
     DocumentReplacement,
     FollowupRequest,
@@ -372,6 +373,7 @@ def create(
                 warnings=result.get("warnings", []),
             )
 
+            document.blob = DocumentBlob(content=body)
             record.documents.append(document)
 
         record.events.append(
@@ -507,6 +509,7 @@ def resubmit(
                 fields=result.get("fields", {}),
                 warnings=result.get("warnings", []),
             )
+            document.blob = DocumentBlob(content=body)
             documents.append(document)
 
         new_ids = {d.id for d in documents}
@@ -674,23 +677,38 @@ def review_application(app_id: str, payload: ReviewAction):
 
 @router.get("/documents/{doc_id}/file")
 def download(doc_id: str):
+    from urllib.parse import quote
+    from fastapi.responses import Response
+
     with Session() as s:
         d = s.get(Document, doc_id)
-
-        path = (
-            UPLOADS / d.application_id / d.stored_name
-            if d else None
-        )
-
-        if not path or not path.is_file():
+        if not d:
             raise HTTPException(404, "Document not found")
 
-        return FileResponse(
-            path,
-            media_type=d.mime,
-            filename=d.original_name,
-            headers={"X-Content-Type-Options": "nosniff"},
-        )
+        path = UPLOADS / d.application_id / d.stored_name
+
+        # Preserve local-file behaviour; use the database after filesystem resets.
+        if path.is_file():
+            return FileResponse(
+                path,
+                media_type=d.mime,
+                filename=d.original_name,
+                headers={"X-Content-Type-Options": "nosniff"},
+            )
+
+        if d.blob is not None:
+            return Response(
+                content=d.blob.content,
+                media_type=d.mime,
+                headers={
+                    "Content-Disposition": (
+                        f"attachment; filename*=UTF-8''{quote(d.original_name)}"
+                    ),
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
+
+        raise HTTPException(404, "Document not found")
 
 
 @router.get("/dashboard")
