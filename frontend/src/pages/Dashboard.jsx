@@ -53,7 +53,7 @@ export default function Dashboard() {
       <h2>Application overview</h2>
       <div className="stats">
         {["total", "submitted", "under_review", "more_info_required", "approved", "rejected"].map((k) => (
-          <div key={k}>
+          <div key={k} className={`stat-${k}`}>
             <b>{stats[k]}</b>
             {k === "under_review"
               ? "Under Review"
@@ -180,7 +180,7 @@ export default function Dashboard() {
                       <span className="badge">Unavailable</span>
                     )}
                   </td>
-                  <td><span className="badge">{r.status}</span></td>
+                  <td><span className={`badge status-${r.status}`}>{r.status}</span></td>
                   <td><a href={`#/app/${r.id}`}>View</a></td>
                 </tr>
               ))}

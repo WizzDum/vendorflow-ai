@@ -148,7 +148,7 @@ function VerificationPanel({ verification }) {
           const needsReview = status !== "MATCH";
 
           return (
-            <article className="verification-card" key={key}>
+            <article className={`verification-card verification-${status}`} key={key}>
               <div className="verification-heading">
                 <strong>{key}</strong>
                 <span className={`status-pill ${
@@ -210,7 +210,7 @@ function RiskAssessmentPanel({ assessment }) {
   const score = assessment.score ?? 0;
 
   return (
-    <section className="risk-panel">
+    <section className={`risk-panel risk-band-${level.toLowerCase()}`}>
       <h2>Vendor risk assessment</h2>
 
       <div className="risk-summary">
@@ -292,7 +292,7 @@ function TimelinePanel({ runs }) {
             {run.stages.map((stage) => (
               <li key={stage.key}>
                 <strong>{stage.name}</strong>{" "}
-                <span className="badge">{STAGE_LABELS[stage.status] || stage.status}</span>
+                <span className={`badge stage-${stage.status}`}>{STAGE_LABELS[stage.status] || stage.status}</span>
                 <div>{stage.summary}</div>
                 <small className="muted">
                   {new Date(stage.started_at).toLocaleTimeString("en-IN")} to{" "}
@@ -507,14 +507,14 @@ function ReviewPanel({ application, onUpdated }) {
           )}
 
           <div className="review-actions">
-            <button disabled={busy} onClick={() => submit("REQUEST_INFO")}>
+            <button className="btn-info" disabled={busy} onClick={() => submit("REQUEST_INFO")}>
               Request information
             </button>
-            <button disabled={busy || blockers.length > 0} onClick={() => submit("APPROVE")}>
+            <button className="btn-approve" disabled={busy || blockers.length > 0} onClick={() => submit("APPROVE")}>
               Approve
             </button>
             <button
-              className="plain"
+              className="plain btn-reject"
               disabled={busy}
               onClick={() => submit("REJECT")}
             >
@@ -580,7 +580,7 @@ export default function ApplicationDetail({ id }) {
       <h1>{a.legal_name}</h1>
 
       <p>
-        {a.id} <span className="badge">{a.status}</span>
+        {a.id} <span className={`badge status-${a.status}`}>{a.status}</span>
       </p>
 
       <p className="muted">
@@ -590,7 +590,7 @@ export default function ApplicationDetail({ id }) {
       </p>
 
       {Object.entries(SECTIONS).map(([title, fields]) => (
-        <section key={title}>
+        <section className="info-card" key={title}>
           <h2>{title}</h2>
           <dl>
             {Object.entries(fields).map(([key, label]) => (
